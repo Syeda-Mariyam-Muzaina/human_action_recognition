@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Vigilant Sentinel AI — Live Detection</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --bg:#f0f2f5;--card:#fff;--border:#e2e6ea;
+  --accent:#00c96e;--accent-dim:#e6faf1;
+  --blue:#0057ff;--text:#0d1117;--muted:#6b7280;--faint:#9ca3af;
+  --red:#ef4444;--red-bg:#fef2f2;
+  --amber:#f59e0b;--amber-bg:#fffbeb;
+  --green:#10b981;--green-bg:#ecfdf5;
+  --r:12px;--rs:8px;
+  --mono:'Space Mono',monospace;--sans:'DM Sans',sans-serif
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--sans);background:var(--bg);color:var(--text);display:flex;min-height:100vh;font-size:14px}
+
+/* ─ SIDEBAR ─────────────────────────────────────────────── */
+.sb{width:220px;min-height:100vh;background:var(--card);border-right:1px solid var(--border);display:flex;flex-direction:column;position:fixed;left:0;top:0;bottom:0;z-index:50}
+.sb-logo{padding:20px 20px 14px;border-bottom:1px solid var(--border)}
+.sb-title{font-family:var(--mono);font-size:12px;font-weight:700;color:var(--accent);letter-spacing:.04em}
+.sb-sub{font-size:10px;color:var(--faint);margin-top:3px;letter-spacing:.08em;text-transform:uppercase}
+.sb-tag{display:inline-block;background:var(--accent-dim);color:var(--accent);font-size:9px;font-family:var(--mono);padding:2px 7px;border-radius:20px;margin-top:6px}
+.sb-nav{padding:14px 12px 8px;flex:1}
+.sb-sec{font-size:9px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);padding:0 8px;margin-bottom:5px;margin-top:10px}
+.nav-a{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:var(--rs);color:var(--muted);font-size:13px;font-weight:500;cursor:pointer;transition:all .15s;border:none;background:none;width:100%;text-align:left;font-family:var(--sans);margin-bottom:2px}
+.nav-a:hover{background:var(--bg);color:var(--text)}
+.nav-a.on{background:var(--accent-dim);color:var(--accent);font-weight:600}
+.nav-a svg{width:16px;height:16px;flex-shrink:0}
+.sb-foot{padding:12px;border-top:1px solid var(--border)}
+.btn-rep{width:100%;background:var(--accent);color:#fff;border:none;border-radius:var(--rs);padding:10px 12px;font-size:12px;font-weight:700;font-family:var(--mono);letter-spacing:.04em;cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:8px}
+.btn-rep:hover{background:#00b560;transform:translateY(-1px);box-shadow:0 4px 12px rgba(0,201,110,.3)}
+
+/* ─ TOPBAR ───────────────────────────────────────────────── */
+.tb{position:fixed;top:0;left:220px;right:0;height:56px;background:#fff;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 24px;z-index:40}
+.tb-nav{display:flex;gap:4px}
+.tb-btn{padding:6px 14px;border-radius:var(--rs);font-size:13px;font-weight:500;color:var(--muted);cursor:pointer;transition:all .15s;border:none;background:none;font-family:var(--sans)}
+.tb-btn:hover{background:var(--bg)}
+.tb-btn.on{color:var(--accent);font-weight:600}
+.tb-right{display:flex;align-items:center;gap:10px}
+.sys{display:flex;align-items:center;gap:6px;background:var(--green-bg);border:1px solid #a7f3d0;border-radius:20px;padding:4px 12px;font-size:11px;font-weight:600;color:var(--green);font-family:var(--mono)}
+.dot{width:7px;height:7px;border-radius:50%;animation:pulse 2s infinite;flex-shrink:0}
+.dot.g{background:var(--green)}.dot.r{background:var(--red)}.dot.a{background:var(--amber)}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(1.3)}}
+
+/* ─ MAIN ─────────────────────────────────────────────────── */
+.main{margin-left:220px;margin-top:56px;padding:24px;flex:1}
+.page{display:none}
+.page.on{display:block;animation:fi .2s ease}
+@keyframes fi{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+.ph{margin-bottom:20px}
+.pt{font-size:24px;font-weight:700;letter-spacing:-.02em}
+.ps{font-size:11px;font-family:var(--mono);color:var(--faint);margin-top:3px;letter-spacing:.04em;text-transform:uppercase}
+
+/* ─ LIVE DETECTION LAYOUT ────────────────────────────────── */
+.live-grid{display:grid;grid-template-columns:1fr 340px;gap:20px;margin-bottom:20px}
+
+/* ─ WEBCAM CARD ──────────────────────────────────────────── */
+.cam-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.cam-header{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--border)}
+.cam-title{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px}
+.cam-body{position:relative;background:#0d1117;aspect-ratio:4/3}
+#webcam{width:100%;height:100%;object-fit:cover;display:block}
+#canvas{display:none}
+.cam-overlay{position:absolute;top:0;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;background:rgba(13,17,23,.85)}
+.cam-overlay.hide{display:none}
+.cam-icon{width:60px;height:60px;background:rgba(255,255,255,.08);border-radius:50%;display:flex;align-items:center;justify-content:center}
+.cam-overlay-text{color:#fff;font-weight:600;font-size:15px}
+.cam-overlay-sub{color:rgba(255,255,255,.5);font-size:12px;text-align:center;max-width:240px}
+
+/* live badge on camera */
+.live-pill{position:absolute;top:12px;left:12px;display:flex;align-items:center;gap:5px;background:rgba(239,68,68,.9);color:#fff;font-size:10px;font-weight:700;font-family:var(--mono);padding:4px 9px;border-radius:20px;letter-spacing:.04em}
+.live-pill.hide{display:none}
+
+/* detection box drawn on video */
+.det-box{position:absolute;border:2px solid var(--accent);border-radius:4px;pointer-events:none;transition:all .15s}
+.det-label{position:absolute;top:-24px;left:0;background:var(--accent);color:#fff;font-size:10px;font-weight:700;font-family:var(--mono);padding:2px 8px;border-radius:4px 4px 0 0;white-space:nowrap}
+
+/* progress bar for buffering */
+.buf-bar-wrap{position:absolute;bottom:0;left:0;right:0;height:3px;background:rgba(255,255,255,.1)}
+.buf-bar{height:100%;background:var(--accent);transition:width .3s;width:0%}
+
+/* cam footer */
+.cam-footer{display:flex;align-items:center;justify-content:space-between;padding:12px 18px;border-top:1px solid var(--border)}
+.cam-stats{display:flex;gap:14px}
+.cam-stat{font-size:11px;color:var(--faint)}<span style="font-family:var(--mono);font-weight:600;color:var(--text)">X</span>
+
+/* ─ CONTROL BUTTONS ──────────────────────────────────────── */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:9px 16px;border-radius:var(--rs);font-size:13px;font-weight:600;cursor:pointer;transition:all .15s;font-family:var(--sans);border:1px solid var(--border)}
+.btn-start{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn-start:hover{background:#00b560;transform:translateY(-1px)}
+.btn-stop{background:var(--red-bg);color:var(--red);border-color:#fecaca}
+.btn-stop:hover{background:#fee2e2}
+.btn-neutral{background:var(--card);color:var(--text)}
+.btn-neutral:hover{background:var(--bg)}
+
+/* ─ RESULT PANEL ─────────────────────────────────────────── */
+.result-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);box-shadow:0 1px 3px rgba(0,0,0,.06);display:flex;flex-direction:column;overflow:hidden}
+.result-header{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.result-body{padding:18px;flex:1;display:flex;flex-direction:column;gap:16px}
+.result-idle{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:var(--faint);text-align:center;padding:40px 20px}
+.result-live{display:none;flex-direction:column;gap:14px}
+.result-live.show{display:flex}
+
+/* big action label */
+.action-display{text-align:center;padding:20px 0 10px}
+.action-icon{font-size:48px;line-height:1;margin-bottom:8px}
+.action-name{font-size:32px;font-weight:700;font-family:var(--mono);text-transform:uppercase;letter-spacing:.06em}
+.action-walking{color:var(--blue)}.action-sitting{color:var(--amber)}.action-standing{color:var(--accent)}
+
+/* confidence ring */
+.conf-ring-wrap{display:flex;align-items:center;gap:16px}
+.conf-ring{position:relative;width:72px;height:72px;flex-shrink:0}
+.conf-ring svg{transform:rotate(-90deg)}
+.conf-ring-text{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;font-family:var(--mono)}
+.conf-detail{flex:1}
+.conf-lbl{font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);margin-bottom:6px}
+.conf-track{height:7px;background:var(--bg);border-radius:99px;overflow:hidden;border:1px solid var(--border);margin-bottom:5px}
+.conf-fill{height:100%;border-radius:99px;transition:width .5s cubic-bezier(.23,1,.32,1)}
+.conf-fill.walking{background:var(--blue)}.conf-fill.sitting{background:var(--amber)}.conf-fill.standing{background:var(--accent)}
+
+/* scores row */
+.scores-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.score-box{background:var(--bg);border:1px solid var(--border);border-radius:var(--rs);padding:10px 8px;text-align:center}
+.score-lbl{font-size:9px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);margin-bottom:3px}
+.score-val{font-size:18px;font-weight:700;font-family:var(--mono)}
+
+/* risk badge */
+.rbadge{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:700;font-family:var(--mono);padding:3px 9px;border-radius:20px;letter-spacing:.04em}
+.rHIGH{background:var(--red-bg);color:var(--red);border:1px solid #fecaca}
+.rMEDIUM{background:var(--amber-bg);color:var(--amber);border:1px solid #fde68a}
+.rNORMAL{background:var(--green-bg);color:var(--green);border:1px solid #a7f3d0}
+.rd{width:5px;height:5px;border-radius:50%;background:currentColor}
+
+/* ─ STATS ROW ────────────────────────────────────────────── */
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px}
+.stat{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:16px;position:relative;overflow:hidden}
+.stat::before{content:'';position:absolute;top:0;left:0;right:0;height:3px}
+.stat.g::before{background:var(--accent)}.stat.b::before{background:var(--blue)}.stat.a::before{background:var(--amber)}.stat.re::before{background:var(--red)}
+.stat-lbl{font-size:10px;font-weight:600;color:var(--faint);letter-spacing:.08em;text-transform:uppercase}
+.stat-val{font-size:26px;font-weight:700;font-family:var(--mono);margin-top:4px;line-height:1}
+.stat.g .stat-val{color:var(--accent)}.stat.b .stat-val{color:var(--blue)}.stat.a .stat-val{color:var(--amber)}.stat.re .stat-val{color:var(--red)}
+
+/* ─ EVENT TABLE ──────────────────────────────────────────── */
+.tw{background:var(--card);border:1px solid var(--border);border-radius:var(--r);overflow:hidden}
+.th2{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--border)}
+.tt2{font-weight:700;font-size:14px}
+table{width:100%;border-collapse:collapse}
+thead th{text-align:left;padding:10px 18px;font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--faint);background:var(--bg);border-bottom:1px solid var(--border)}
+tbody tr{border-bottom:1px solid var(--border);transition:background .1s}
+tbody tr:last-child{border-bottom:none}
+tbody tr:hover{background:var(--bg)}
+tbody td{padding:11px 18px;font-size:13px}
+.td-t{font-family:var(--mono);font-size:11px;color:var(--faint)}
+.td-a{font-weight:600;text-transform:capitalize}
+
+/* ─ FREQ BARS ────────────────────────────────────────────── */
+.bot-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.bars{display:flex;align-items:flex-end;gap:8px;height:80px;margin:12px 0 8px}
+.bar-g{display:flex;flex-direction:column;align-items:center;flex:1}
+.bar{width:100%;border-radius:4px 4px 0 0;min-height:4px;transition:height .5s ease}
+.bar.w{background:var(--blue)}.bar.s{background:var(--amber)}.bar.st{background:var(--accent)}
+.bl{font-size:9px;color:var(--faint);margin-top:4px;font-family:var(--mono)}
+.leg{display:flex;gap:12px;margin-top:6px}
+.li{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--faint)}
+.ld{width:8px;height:8px;border-radius:2px}
+
+/* ─ FPS METER ────────────────────────────────────────────── */
+.fps-pill{font-size:10px;font-family:var(--mono);background:var(--bg);border:1px solid var(--border);border-radius:20px;padding:3px 9px;color:var(--muted)}
+
+/* ─ SCROLLBAR ────────────────────────────────────────────── */
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+</style>
+</head>
+<body>
+
+<!-- ═══ SIDEBAR ══════════════════════════════════════════ -->
+<aside class="sb">
+  <div class="sb-logo">
+    <div class="sb-title">VIGILANT SENTINEL AI</div>
+    <div class="sb-sub">Real-time Action Recognition</div>
+    <div class="sb-tag">● LIVE SESSION: REGION-04</div>
+  </div>
+  <nav class="sb-nav">
+    <div class="sb-sec">Navigation</div>
+    <button class="nav-a on" onclick="go('live',this)">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/></svg>Live Detection
+    </button>
+    <button class="nav-a" onclick="go('dashboard',this)">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>Dashboard
+    </button>
+    <button class="nav-a" onclick="go('logs',this)">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>Event Logs
+    </button>
+    <div class="sb-sec">System</div>
+    <button class="nav-a" onclick="go('settings',this)">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06-.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>Settings
+    </button>
+  </nav>
+  <div class="sb-foot">
+    <button class="btn-rep" onclick="genReport()">
+      <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>GENERATE REPORT
+    </button>
+  </div>
+</aside>
+
+<!-- ═══ TOPBAR ════════════════════════════════════════════ -->
+<header class="tb">
+  <nav class="tb-nav">
+    <button class="tb-btn on" id="tb-live" onclick="go('live',null,'live')">Live Feed</button>
+    <button class="tb-btn" id="tb-dashboard" onclick="go('dashboard',null,'dashboard')">Analytics</button>
+    <button class="tb-btn" id="tb-logs" onclick="go('logs',null,'logs')">Reports</button>
+  </nav>
+  <div class="tb-right">
+    <div class="fps-pill" id="fps-pill">0 FPS</div>
+    <div class="sys"><div class="dot g"></div>SYSTEM: OPTIMAL</div>
+  </div>
+</header>
+
+<!-- ═══ MAIN ══════════════════════════════════════════════ -->
+<main class="main">
+
+  <!-- ── LIVE DETECTION PAGE ── -->
+  <div id="page-live" class="page on">
+    <div class="ph">
+      <div class="pt">Live Detection</div>
+      <div class="ps">Webcam • CNN+LSTM inference • Sitting / Standing / Walking</div>
+    </div>
+
+    <div class="live-grid">
+      <!-- Webcam card -->
+      <div class="cam-card">
+        <div class="cam-header">
+          <div class="cam-title">
+            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+            Webcam Feed
+          </div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <span id="buf-status" style="font-size:11px;font-family:var(--mono);color:var(--faint)">Ready</span>
+            <button class="btn btn-start" id="btn-start" onclick="startCamera()">
+              <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/></svg>
+              Start Camera
+            </button>
+            <button class="btn btn-stop" id="btn-stop" onclick="stopCamera()" style="display:none">
+              <svg width="14" height="14" fill="currentColor" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/></svg>
+              Stop
+            </button>
+          </div>
+        </div>
+
+        <div class="cam-body">
+          <video id="webcam" autoplay muted playsinline></video>
+          <canvas id="canvas"></canvas>
+
+          <!-- Overlay shown before camera starts -->
+          <div class="cam-overlay" id="cam-overlay">
+            <div class="cam-icon">
+              <svg width="28" height="28" fill="none" stroke="#fff" stroke-width="1.5" viewBox="0 0 24 24"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+            </div>
+            <div class="cam-overlay-text">Camera not started</div>
+            <div class="cam-overlay-sub">Click "Start Camera" to begin real-time action detection</div>
+          </div>
+
+          <!-- Live badge -->
+          <div class="live-pill hide" id="live-pill"><div class="dot r"></div>LIVE</div>
+
+          <!-- Detection bounding box -->
+          <div class="det-box hide" id="det-box">
+            <div class="det-label" id="det-label">—</div>
+          </div>
+
+          <!-- Buffering progress bar -->
+          <div class="buf-bar-wrap"><div class="buf-bar" id="buf-bar"></div></div>
+        </div>
+
+        <div class="cam-footer">
+          <div class="cam-stats">
+            <span style="font-size:11px;color:var(--faint)">Frames: <span style="font-family:var(--mono);font-weight:600;color:var(--text)" id="frame-count">0</span></span>
+            <span style="font-size:11px;color:var(--faint)">Predictions: <span style="font-family:var(--mono);font-weight:600;color:var(--text)" id="pred-count">0</span></span>
+            <span style="font-size:11px;color:var(--faint)">Interval: <span style="font-family:var(--mono);font-weight:600;color:var(--text)" id="interval-val">200ms</span></span>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <span style="font-size:11px;color:var(--faint)">Speed</span>
+            <input type="range" id="speed-slider" min="100" max="1000" step="100" value="200"
+              oninput="updateInterval(this.value)"
+              style="width:90px;accent-color:var(--accent)"/>
+          </div>
+        </div>
+      </div>
+
+      <!-- Result panel -->
+      <div class="result-card">
+        <div class="result-header">
+          <span style="font-weight:700;font-size:14px">Detection Result</span>
+          <div id="res-risk" class="rbadge rNORMAL"><div class="rd"></div>NORMAL</div>
+        </div>
+        <div class="result-body">
+          <div class="result-idle" id="res-idle">
+            <div style="font-size:44px;opacity:.2">🎯</div>
+            <div style="font-weight:600;font-size:14px">Awaiting Detection</div>
+            <div style="font-size:12px">Start the camera to begin live inference</div>
+          </div>
+
+          <div class="result-live" id="res-live">
+            <div class="action-display">
+              <div class="action-icon" id="res-icon">—</div>
+              <div class="action-name" id="res-name">—</div>
+            </div>
+
+            <div class="conf-ring-wrap">
+              <div class="conf-ring">
+                <svg width="72" height="72" viewBox="0 0 72 72">
+                  <circle cx="36" cy="36" r="28" fill="none" stroke="var(--border)" stroke-width="6"/>
+                  <circle id="ring-fill" cx="36" cy="36" r="28" fill="none" stroke="var(--accent)"
+                    stroke-width="6" stroke-linecap="round"
+                    stroke-dasharray="176" stroke-dashoffset="176"
+                    style="transition:stroke-dashoffset .5s ease,stroke .3s"/>
+                </svg>
+                <div class="conf-ring-text" id="ring-pct">0%</div>
+              </div>
+              <div class="conf-detail">
+                <div class="conf-lbl">All class scores</div>
+                <div style="margin-bottom:4px">
+                  <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--faint);margin-bottom:3px"><span>Walking</span><span id="sc-w">0%</span></div>
+                  <div class="conf-track"><div class="conf-fill walking" id="bar-w" style="width:0%"></div></div>
+                </div>
+                <div style="margin-bottom:4px">
+                  <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--faint);margin-bottom:3px"><span>Sitting</span><span id="sc-s">0%</span></div>
+                  <div class="conf-track"><div class="conf-fill sitting" id="bar-s" style="width:0%"></div></div>
+                </div>
+                <div>
+                  <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--faint);margin-bottom:3px"><span>Standing</span><span id="sc-st">0%</span></div>
+                  <div class="conf-track"><div class="conf-fill standing" id="bar-st" style="width:0%"></div></div>
+                </div>
+              </div>
+            </div>
+
+            <div style="display:flex;gap:8px;flex-wrap:wrap;font-size:11px;color:var(--faint)">
+              <span class="chip" id="meta-ts">—</span>
+              <span class="chip" id="meta-frames">20 frames</span>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- Stats row -->
+    <div class="stats-row">
+      <div class="stat g"><div class="stat-lbl">Total Frames Sent</div><div class="stat-val" id="st-frames">0</div></div>
+      <div class="stat b"><div class="stat-lbl">Predictions Made</div><div class="stat-val" id="st-preds">0</div></div>
+      <div class="stat a"><div class="stat-lbl">Avg Confidence</div><div class="stat-val" id="st-conf">—</div></div>
+      <div class="stat re"><div class="stat-lbl">High Risk Events</div><div class="stat-val" id="st-high">0</div></div>
+    </div>
+
+    <!-- Recent event log -->
+    <div class="tw">
+      <div class="th2">
+        <div class="tt2">Live Event Log</div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <div style="display:flex;align-items:center;gap:5px;background:var(--red-bg);border:1px solid #fecaca;color:var(--red);font-size:10px;font-weight:700;font-family:var(--mono);padding:3px 9px;border-radius:20px"><div class="dot r"></div>LIVE</div>
+          <button class="btn btn-neutral" onclick="clearLog()" style="padding:5px 10px;font-size:11px">Clear</button>
+        </div>
+      </div>
+      <table>
+        <thead><tr><th>Time</th><th>Action</th><th>Confidence</th><th>Risk</th></tr></thead>
+        <tbody id="ev-tb"><tr><td colspan="4" style="text-align:center;color:var(--faint);padding:24px">Waiting for detections…</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ── DASHBOARD PAGE ── -->
+  <div id="page-dashboard" class="page">
+    <div class="ph"><div class="pt">Analytics Dashboard</div><div class="ps">Session overview • CNN+LSTM HAR system</div></div>
+
+    <div class="stats-row">
+      <div class="stat g"><div class="stat-lbl">Total Predictions</div><div class="stat-val" id="ds-preds">0</div></div>
+      <div class="stat b"><div class="stat-lbl">Avg Confidence</div><div class="stat-val" id="ds-conf">—</div></div>
+      <div class="stat a"><div class="stat-lbl">Most Detected</div><div class="stat-val" id="ds-top" style="font-size:16px;margin-top:8px">—</div></div>
+      <div class="stat re"><div class="stat-lbl">High Risk Events</div><div class="stat-val" id="ds-high">0</div></div>
+    </div>
+
+    <div class="bot-grid">
+      <div style="background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:18px">
+        <div style="font-weight:700;font-size:14px;margin-bottom:2px">Action Distribution</div>
+        <div style="font-size:11px;color:var(--faint);margin-bottom:4px;font-family:var(--mono)">This session</div>
+        <div class="bars">
+          <div class="bar-g"><div class="bar w" id="db-w" style="height:8px"></div><div class="bl">WALK</div></div>
+          <div class="bar-g"><div class="bar s" id="db-s" style="height:8px"></div><div class="bl">SIT</div></div>
+          <div class="bar-g"><div class="bar st" id="db-st" style="height:8px"></div><div class="bl">STAND</div></div>
+        </div>
+        <div class="leg">
+          <div class="li"><div class="ld" style="background:var(--blue)"></div>Walking</div>
+          <div class="li"><div class="ld" style="background:var(--amber)"></div>Sitting</div>
+          <div class="li"><div class="ld" style="background:var(--accent)"></div>Standing</div>
+        </div>
+      </div>
+
+      <div style="background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:18px">
+        <div style="font-weight:700;font-size:14px;margin-bottom:14px">Anomaly Monitor</div>
+        <div id="abox" style="background:var(--green-bg);border:1px solid #a7f3d0;border-radius:var(--rs);padding:14px;border-left:4px solid var(--green)">
+          <div style="font-weight:600;color:var(--green);margin-bottom:4px">✓ No Critical Threats</div>
+          <div style="font-size:12px;color:var(--faint)">Start the webcam to begin real-time surveillance.</div>
+        </div>
+        <div style="margin-top:12px;display:flex;gap:8px">
+          <div style="flex:1;background:var(--bg);border:1px solid var(--border);border-radius:var(--rs);padding:10px"><div style="font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--faint);font-weight:600">Model</div><div style="font-weight:700;font-family:var(--mono);margin-top:2px;font-size:12px">CNN+LSTM</div></div>
+          <div style="flex:1;background:var(--bg);border:1px solid var(--border);border-radius:var(--rs);padding:10px"><div style="font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--faint);font-weight:600">Input</div><div style="font-weight:700;font-family:var(--mono);margin-top:2px;font-size:12px">20 frames</div></div>
+          <div style="flex:1;background:var(--bg);border:1px solid var(--border);border-radius:var(--rs);padding:10px"><div style="font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--faint);font-weight:600">Accuracy</div><div style="font-weight:700;font-family:var(--mono);margin-top:2px;font-size:12px;color:var(--accent)">90%+</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── EVENT LOGS PAGE ── -->
+  <div id="page-logs" class="page">
+    <div class="ph"><div class="pt">Event Logs</div><div class="ps">Full detection history • This session</div></div>
+    <div class="tw">
+      <div class="th2">
+        <div>
+          <div class="tt2">All Detection Events</div>
+          <div style="font-size:11px;color:var(--faint);margin-top:3px" id="log-range">No events yet</div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn btn-neutral" onclick="rfilt('ALL',this)" style="padding:5px 11px;font-size:11px" id="rf-all">All</button>
+          <button class="btn btn-neutral" onclick="rfilt('NORMAL',this)" style="padding:5px 11px;font-size:11px" id="rf-normal">Normal</button>
+          <button class="btn btn-neutral" onclick="rfilt('MEDIUM',this)" style="padding:5px 11px;font-size:11px" id="rf-medium">Medium</button>
+          <button class="btn btn-neutral" onclick="rfilt('HIGH',this)" style="padding:5px 11px;font-size:11px" id="rf-high">High Risk</button>
+        </div>
+      </div>
+      <table>
+        <thead><tr><th>Timestamp</th><th>Action</th><th>Confidence</th><th>Risk Level</th></tr></thead>
+        <tbody id="log-tb"><tr><td colspan="4" style="text-align:center;color:var(--faint);padding:28px">No events yet. Start camera to begin.</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ── SETTINGS PAGE ── -->
+  <div id="page-settings" class="page">
+    <div class="ph"><div class="pt">Settings</div><div class="ps">Backend configuration</div></div>
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:24px;max-width:520px">
+      <div style="font-weight:700;font-size:15px;margin-bottom:18px">API Configuration</div>
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <div>
+          <label style="font-size:12px;font-weight:600;color:var(--faint);display:block;margin-bottom:5px;text-transform:uppercase;letter-spacing:.08em">Backend URL</label>
+          <div style="display:flex;gap:8px"><input id="api-url" value="http://127.0.0.1:8000" style="flex:1;padding:9px 12px;border:1px solid var(--border);border-radius:var(--rs);font-size:13px;font-family:var(--mono);outline:none"/><button onclick="saveUrl()" style="padding:9px 16px;background:var(--accent);color:#fff;border:none;border-radius:var(--rs);cursor:pointer;font-weight:600;font-size:13px">Save</button></div>
+        </div>
+        <div>
+          <label style="font-size:12px;font-weight:600;color:var(--faint);display:block;margin-bottom:5px;text-transform:uppercase;letter-spacing:.08em">Detection classes</label>
+          <div style="display:flex;gap:8px">
+            <span style="font-size:10px;font-family:var(--mono);padding:3px 8px;background:var(--accent-dim);border:1px solid var(--accent);border-radius:20px;color:var(--accent)">SITTING</span>
+            <span style="font-size:10px;font-family:var(--mono);padding:3px 8px;background:var(--accent-dim);border:1px solid var(--accent);border-radius:20px;color:var(--accent)">STANDING</span>
+            <span style="font-size:10px;font-family:var(--mono);padding:3px 8px;background:var(--accent-dim);border:1px solid var(--accent);border-radius:20px;color:var(--accent)">WALKING</span>
+          </div>
+        </div>
+        <div style="background:var(--bg);border:1px solid var(--border);border-radius:var(--rs);padding:14px">
+          <div style="font-size:12px;font-weight:600;margin-bottom:8px">System Health</div>
+          <div style="display:flex;align-items:center;gap:12px"><span style="font-size:12px;color:var(--faint)">Backend: <span id="hlbl" style="font-family:var(--mono)">Unknown</span></span><button onclick="checkHealth()" style="font-size:11px;padding:3px 10px;border:1px solid var(--border);background:var(--card);border-radius:20px;cursor:pointer;font-weight:600">Check Now</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<script>
+// ─── State ──────────────────────────────────────────────────────────
+var SESSION_ID  = 'sess_' + Date.now();
+var apiUrl      = 'http://127.0.0.1:8000';
+var capturing   = false;
+var stream      = null;
+var captureLoop = null;
+var captureInterval = 200;   // ms between frames
+var frameCount  = 0;
+var predCount   = 0;
+var confSum     = 0;
+var highCount   = 0;
+var counts      = {walking:0, sitting:0, standing:0};
+var events      = [];
+var rfCurrent   = 'ALL';
+var lastFpsTick = Date.now();
+var fpsFrames   = 0;
+
+// ─── Navigation ──────────────────────────────────────────────────────
+function go(n, sideEl, topId) {
+  document.querySelectorAll('.page').forEach(function(p){ p.classList.remove('on'); });
+  document.getElementById('page-'+n).classList.add('on');
+  document.querySelectorAll('.nav-a').forEach(function(a){ a.classList.remove('on'); });
+  if (sideEl) { sideEl.classList.add('on'); }
+  else {
+    document.querySelectorAll('.nav-a').forEach(function(a){
+      if (a.getAttribute('onclick') && a.getAttribute('onclick').indexOf("'"+n+"'") > -1) a.classList.add('on');
+    });
+  }
+  document.querySelectorAll('.tb-btn').forEach(function(b){ b.classList.remove('on'); });
+  var tb = document.getElementById('tb-'+(topId||n));
+  if (tb) tb.classList.add('on');
+  if (n === 'logs') renderLogs();
+  if (n === 'dashboard') updateDashboard();
+}
+
+// ─── Camera ──────────────────────────────────────────────────────────
+async function startCamera() {
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: { width: {ideal:640}, height: {ideal:480}, facingMode: 'user' },
+      audio: false
+    });
+    var vid = document.getElementById('webcam');
+    vid.srcObject = stream;
+    await vid.play();
+
+    // Match canvas to video
+    vid.addEventListener('loadedmetadata', function(){
+      var c = document.getElementById('canvas');
+      c.width  = vid.videoWidth  || 640;
+      c.height = vid.videoHeight || 480;
+    }, {once:true});
+
+    // Reset session buffer on server
+    fetch(apiUrl + '/reset_session', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({session_id: SESSION_ID})
+    }).catch(function(){});
+
+    capturing = true;
+    document.getElementById('cam-overlay').classList.add('hide');
+    document.getElementById('live-pill').classList.remove('hide');
+    document.getElementById('btn-start').style.display = 'none';
+    document.getElementById('btn-stop').style.display  = '';
+    document.getElementById('buf-status').textContent = 'Buffering…';
+
+    captureLoop = setInterval(sendFrame, captureInterval);
+
+  } catch(err) {
+    alert('Camera error: ' + err.message + '\n\nMake sure:\n1. You allowed camera access\n2. No other app is using the webcam');
+  }
+}
+
+function stopCamera() {
+  capturing = false;
+  clearInterval(captureLoop);
+  if (stream) { stream.getTracks().forEach(function(t){ t.stop(); }); stream = null; }
+
+  var vid = document.getElementById('webcam');
+  vid.srcObject = null;
+
+  document.getElementById('cam-overlay').classList.remove('hide');
+  document.getElementById('live-pill').classList.add('hide');
+  document.getElementById('det-box').classList.add('hide');
+  document.getElementById('btn-start').style.display = '';
+  document.getElementById('btn-stop').style.display  = 'none';
+  document.getElementById('buf-bar').style.width = '0%';
+  document.getElementById('buf-status').textContent = 'Ready';
+}
+
+// ─── Frame capture & send ─────────────────────────────────────────────
+async function sendFrame() {
+  if (!capturing) return;
+  var vid = document.getElementById('webcam');
+  if (vid.readyState < 2) return;
+
+  var canvas = document.getElementById('canvas');
+  var ctx    = canvas.getContext('2d');
+  ctx.drawImage(vid, 0, 0, canvas.width, canvas.height);
+  var b64 = canvas.toDataURL('image/jpeg', 0.7);
+
+  frameCount++;
+  fpsFrames++;
+  document.getElementById('frame-count').textContent = frameCount;
+  document.getElementById('st-frames').textContent   = frameCount;
+
+  // FPS meter
+  var now = Date.now();
+  if (now - lastFpsTick >= 1000) {
+    document.getElementById('fps-pill').textContent = fpsFrames + ' FPS';
+    fpsFrames = 0;
+    lastFpsTick = now;
+  }
+
+  try {
+    var res = await fetch(apiUrl + '/frame', {
+      method:  'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ image: b64, session_id: SESSION_ID })
+    });
+    var data = await res.json();
+
+    if (data.status === 'buffering') {
+      document.getElementById('buf-bar').style.width = data.progress + '%';
+      document.getElementById('buf-status').textContent = 'Buffering ' + data.buffered + '/' + data.required;
+    } else if (data.status === 'ok') {
+      document.getElementById('buf-bar').style.width = '100%';
+      document.getElementById('buf-status').textContent = 'Detecting';
+      showResult(data);
+    } else if (data.error) {
+      document.getElementById('buf-status').textContent = 'Error: ' + data.error.substring(0,30);
+    }
+  } catch(e) {
+    document.getElementById('buf-status').textContent = 'Backend offline';
+  }
+}
+
+// ─── Show result ──────────────────────────────────────────────────────
+var ACTION_ICONS = { walking:'🚶', sitting:'🪑', standing:'🧍' };
+
+function showResult(d) {
+  var act  = d.action    || 'unknown';
+  var conf = d.confidence || 0;
+  var risk = d.risk_level || 'NORMAL';
+
+  // Switch panel to live mode
+  document.getElementById('res-idle').style.display = 'none';
+  document.getElementById('res-live').classList.add('show');
+
+  // Action name + icon
+  document.getElementById('res-icon').textContent = ACTION_ICONS[act] || '?';
+  var nl = document.getElementById('res-name');
+  nl.textContent = act.toUpperCase();
+  nl.className = 'action-name action-'+act.toLowerCase();
+
+  // Confidence ring
+  var circ    = Math.PI * 2 * 28;  // circumference
+  var offset  = circ * (1 - conf/100);
+  var ring    = document.getElementById('ring-fill');
+  ring.style.strokeDashoffset = offset;
+  ring.style.stroke = act==='walking'?'var(--blue)': act==='sitting'?'var(--amber)':'var(--accent)';
+  document.getElementById('ring-pct').textContent = Math.round(conf) + '%';
+
+  // Class score bars
+  var scores = d.all_scores || {};
+  var w = scores['walking']  || scores['walking']  || 0;
+  var s = scores['sitting']  || scores['sitting']  || 0;
+  var st= scores['standing'] || scores['standing'] || 0;
+  document.getElementById('sc-w').textContent  = w  + '%';
+  document.getElementById('sc-s').textContent  = s  + '%';
+  document.getElementById('sc-st').textContent = st + '%';
+  setTimeout(function(){
+    document.getElementById('bar-w').style.width  = w  + '%';
+    document.getElementById('bar-s').style.width  = s  + '%';
+    document.getElementById('bar-st').style.width = st + '%';
+  }, 30);
+
+  // Risk badge
+  var rb = document.getElementById('res-risk');
+  rb.innerHTML = '<div class="rd"></div>' + risk;
+  rb.className = 'rbadge r' + risk;
+
+  // Meta
+  document.getElementById('meta-ts').textContent     = d.timestamp || new Date().toLocaleTimeString();
+  document.getElementById('meta-frames').textContent  = (d.frames_used || 20) + ' frames used';
+
+  // Detection box on video
+  var db = document.getElementById('det-box');
+  var body = document.getElementById('webcam');
+  var bw = body.offsetWidth, bh = body.offsetHeight;
+  db.classList.remove('hide');
+  db.style.left   = Math.round(bw * 0.2)  + 'px';
+  db.style.top    = Math.round(bh * 0.1)  + 'px';
+  db.style.width  = Math.round(bw * 0.6)  + 'px';
+  db.style.height = Math.round(bh * 0.8)  + 'px';
+  db.style.borderColor = act==='walking'?'var(--blue)': act==='sitting'?'var(--amber)':'var(--accent)';
+  document.getElementById('det-label').textContent = act.toUpperCase() + ' ' + Math.round(conf) + '%';
+
+  // Stats
+  predCount++; confSum += conf;
+  if (risk === 'HIGH') highCount++;
+  if (act in counts) counts[act]++;
+
+  document.getElementById('pred-count').textContent = predCount;
+  document.getElementById('st-preds').textContent   = predCount;
+  document.getElementById('st-conf').textContent    = Math.round(confSum / predCount) + '%';
+  document.getElementById('st-high').textContent    = highCount;
+
+  // Event log
+  var ev = {time: d.timestamp || new Date().toLocaleTimeString(), action: act, conf: conf, risk: risk};
+  events.unshift(ev);
+  if (events.length > 500) events.pop();
+  renderEventTable();
+  updateDashboard();
+
+  // Anomaly alert
+  if (risk === 'HIGH') {
+    var ab = document.getElementById('abox');
+    ab.innerHTML = '<div style="font-weight:600;color:var(--red);margin-bottom:4px">⚠ High Risk Activity</div><div style="font-size:12px;color:var(--faint)">'+act.toUpperCase()+' detected with '+conf+'% confidence</div>';
+    ab.style.cssText = 'background:var(--red-bg);border:1px solid #fecaca;border-radius:var(--rs);padding:14px;border-left:4px solid var(--red)';
+  }
+}
+
+// ─── Render tables ────────────────────────────────────────────────────
+function rowHTML(e) {
+  return '<tr><td class="td-t">'+e.time+'</td><td class="td-a">'+e.action+'</td><td style="font-family:var(--mono)">'+e.conf+'%</td><td><span class="rbadge r'+e.risk+'"><div class="rd"></div>'+e.risk+'</span></td></tr>';
+}
+function empty(msg) {
+  return '<tr><td colspan="4" style="text-align:center;color:var(--faint);padding:22px">'+msg+'</td></tr>';
+}
+
+function renderEventTable() {
+  var tb = document.getElementById('ev-tb');
+  tb.innerHTML = events.length ? events.slice(0,50).map(rowHTML).join('') : empty('Waiting for detections…');
+}
+
+function renderLogs(f) {
+  var filter = f || rfCurrent;
+  var tb = document.getElementById('log-tb');
+  var list = filter==='ALL' ? events : events.filter(function(e){ return e.risk===filter; });
+  if (!list.length) { tb.innerHTML = empty('No '+filter.toLowerCase()+' events.'); document.getElementById('log-range').textContent='No events'; return; }
+  document.getElementById('log-range').textContent = 'Showing '+list.length+' of '+events.length+' events';
+  tb.innerHTML = list.map(rowHTML).join('');
+}
+
+function rfilt(r, btn) {
+  rfCurrent = r;
+  ['all','normal','medium','high'].forEach(function(k){ var el=document.getElementById('rf-'+k); if(el) el.style.background=''; });
+  if(btn) btn.style.background='var(--accent-dim)';
+  renderLogs(r);
+}
+
+function clearLog() {
+  events = []; predCount = 0; confSum = 0; highCount = 0; frameCount = 0;
+  counts = {walking:0, sitting:0, standing:0};
+  renderEventTable();
+  updateDashboard();
+  document.getElementById('st-frames').textContent = '0';
+  document.getElementById('st-preds').textContent  = '0';
+  document.getElementById('st-conf').textContent   = '—';
+  document.getElementById('st-high').textContent   = '0';
+  document.getElementById('frame-count').textContent = '0';
+  document.getElementById('pred-count').textContent  = '0';
+}
+
+// ─── Dashboard ────────────────────────────────────────────────────────
+function updateDashboard() {
+  document.getElementById('ds-preds').textContent = predCount;
+  document.getElementById('ds-conf').textContent  = predCount ? Math.round(confSum/predCount)+'%' : '—';
+  document.getElementById('ds-high').textContent  = highCount;
+  var top = Object.entries(counts).sort(function(a,b){return b[1]-a[1];})[0];
+  document.getElementById('ds-top').textContent = top[1] > 0 ? top[0].toUpperCase() : '—';
+  var mx = Math.max(counts.walking, counts.sitting, counts.standing, 1);
+  var h  = function(v){ return Math.max(6,(v/mx)*70)+'px'; };
+  document.getElementById('db-w').style.height  = h(counts.walking);
+  document.getElementById('db-s').style.height  = h(counts.sitting);
+  document.getElementById('db-st').style.height = h(counts.standing);
+}
+
+// ─── Speed slider ─────────────────────────────────────────────────────
+function updateInterval(val) {
+  captureInterval = parseInt(val);
+  document.getElementById('interval-val').textContent = val + 'ms';
+  if (capturing) {
+    clearInterval(captureLoop);
+    captureLoop = setInterval(sendFrame, captureInterval);
+  }
+}
+
+// ─── Health check ─────────────────────────────────────────────────────
+async function checkHealth() {
+  var el = document.getElementById('hlbl');
+  el.textContent = 'Checking…'; el.style.color = 'var(--faint)';
+  try {
+    var r = await fetch(apiUrl + '/health');
+    var d = await r.json();
+    el.textContent = '● Online — model_ready: ' + d.model_ready;
+    el.style.color = d.model_ready ? 'var(--green)' : 'var(--amber)';
+  } catch {
+    el.textContent = '● Offline'; el.style.color = 'var(--red)';
+  }
+}
+
+function saveUrl() {
+  apiUrl = document.getElementById('api-url').value.replace(/\/$/, '');
+  alert('Saved: ' + apiUrl);
+}
+
+// ─── Report ───────────────────────────────────────────────────────────
+function genReport() {
+  if (!events.length) { alert('No events yet. Start the camera first!'); return; }
+  var lines = [
+    'VIGILANT SENTINEL AI — REAL-TIME HAR REPORT',
+    '='.repeat(46),
+    'Generated  : ' + new Date().toLocaleString(),
+    'Session ID : ' + SESSION_ID,
+    'Total Preds: ' + predCount,
+    'High Risk  : ' + highCount,
+    'Avg Conf   : ' + (predCount ? Math.round(confSum/predCount)+'%' : '—'),
+    '',
+    'ACTION COUNTS:',
+    '  Walking : ' + counts.walking,
+    '  Sitting : ' + counts.sitting,
+    '  Standing: ' + counts.standing,
+    '',
+    'EVENT LOG:',
+    '-'.repeat(46)
+  ].concat(events.map(function(e){ return e.time+' | '+e.action.toUpperCase()+' | '+e.conf+'% | '+e.risk; }));
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([lines.join('\n')], {type:'text/plain'}));
+  a.download = 'har_live_report_' + Date.now() + '.txt';
+  a.click();
+}
+</script>
+</body>
+</html>

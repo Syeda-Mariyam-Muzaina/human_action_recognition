@@ -1,0 +1,10 @@
+tensorflow>=2.12
+keras
+opencv-python
+fastapi
+uvicorn
+python-multipart
+jinja2
+scikit-learn
+numpy
+matplotlib
